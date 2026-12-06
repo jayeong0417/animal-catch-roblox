@@ -7,7 +7,7 @@ local Products = {}
 -- 한 번 사면 영구 (게임패스)
 Products.GamePasses = {
 	DoubleMoney = { Id = 0, Name = "💰 돈 2배", Desc = "우리 동물이 버는 돈과 대결 보상이 2배!", Price = 199 },
-	DoubleStrength = { Id = 0, Name = "💪 힘 2배", Desc = "운동할 때 오르는 힘이 2배!", Price = 149 },
+	DoubleStrength = { Id = 0, Name = "💪 경험치 2배", Desc = "운동할 때 오르는 경험치가 2배!", Price = 149 },
 	Lucky = { Id = 0, Name = "🍀 행운", Desc = "좋은 동물이 나올 행운 x1.5", Price = 249 },
 	FastRunner = { Id = 0, Name = "👟 빠른 발", Desc = "달리기 속도 +6", Price = 99 },
 	VipPen = { Id = 0, Name = "🏠 VIP 우리", Desc = "우리 칸 +5", Price = 299 },
@@ -18,7 +18,7 @@ Products.DevProducts = {
 	PenSlot = { Id = 0, Name = "➕ 우리 1칸", Desc = "우리 칸을 1칸 늘려요", Price = 49 },
 	LuckPotion = { Id = 0, Name = "🧪 행운 물약", Desc = "15분 동안 행운 x2", Price = 39 },
 	CashPack = { Id = 0, Name = "💵 돈 주머니", Desc = "지금 버는 돈의 10분치 (최소 1,000)", Price = 29 },
-	StrengthPack = { Id = 0, Name = "🏋️ 힘 주머니", Desc = "지금 운동기구로 10분 운동한 만큼 힘", Price = 29 },
+	StrengthPack = { Id = 0, Name = "🏋️ 경험치 주머니", Desc = "지금 운동기구로 10분 운동한 만큼 경험치", Price = 29 },
 }
 
 Products.PassOrder = { "DoubleMoney", "DoubleStrength", "Lucky", "FastRunner", "VipPen" }

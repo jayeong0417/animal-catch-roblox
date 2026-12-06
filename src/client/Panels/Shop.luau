@@ -3,7 +3,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Foods = require(Shared.Foods)
-local Gym = require(Shared.Gym)
 local Pens = require(Shared.Pens)
 local Products = require(Shared.Products)
 local Rarities = require(Shared.Rarities)
@@ -15,7 +14,7 @@ return function(ctx)
 	local T = Kit.Theme
 	local frame, content, tabs = Kit.panel(ctx.Gui, "🛒 상점", 600, 540)
 	local current = "먹이"
-	local TAB_NAMES = { "먹이", "운동기구", "우리", "로벅스" }
+	local TAB_NAMES = { "먹이", "우리", "로벅스" }
 
 	local panel = { Frame = frame }
 
@@ -46,22 +45,6 @@ return function(ctx)
 				end, { Size = UDim2.fromOffset(150, 44), Position = UDim2.new(1, -160, 0, 10) })
 			end
 		end
-	end
-
-	local function buildGym(data)
-		local level = Gym.Levels[data.GymLevel]
-		local nextLevel = Gym.Levels[data.GymLevel + 1]
-		Kit.label(content, "운동기구를 업그레이드하면 1초마다 오르는 힘이 커져요!", { TextColor3 = T.Sub, LayoutOrder = 0 })
-		infoRow(1, "지금: " .. level.Name .. " (Lv." .. data.GymLevel .. ")", "1초에 힘 +" .. Format.Number(data.Computed.TrainGain), T.Orange)
-		if nextLevel then
-			local r = infoRow(2, "다음: " .. nextLevel.Name, "1초에 힘 +" .. nextLevel.Gain .. " (기본)", T.Yellow)
-			Kit.button(r, "💰" .. Format.Number(nextLevel.Cost), if data.Cash >= nextLevel.Cost then T.Green else T.Gray, function()
-				Remotes.Get("UpgradeGym"):FireServer()
-			end, { Size = UDim2.fromOffset(150, 44), Position = UDim2.new(1, -160, 0, 10) })
-		else
-			infoRow(2, "최고 레벨이에요! 🏆", "", T.Yellow)
-		end
-		infoRow(3, "💪 지금 힘: " .. Format.Number(data.Strength), "최대 던지기 거리: " .. math.floor(data.Computed.MaxDistance) .. "m", T.Red)
 	end
 
 	local function buildPen(data)
@@ -120,8 +103,6 @@ return function(ctx)
 		Kit.clear(content)
 		if current == "먹이" then
 			buildFoods(data)
-		elseif current == "운동기구" then
-			buildGym(data)
 		elseif current == "우리" then
 			buildPen(data)
 		else

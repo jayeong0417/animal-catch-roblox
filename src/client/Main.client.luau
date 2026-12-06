@@ -81,6 +81,15 @@ local cashLabel = stat(T.Yellow, 1, 200)
 local incomeLabel = stat(T.Green, 2, 170)
 local strengthLabel = stat(T.Orange, 3, 220)
 
+-- 레벨 + 경험치 바
+local levelFrame = Kit.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 108), Size = UDim2.fromOffset(360, 26), BackgroundColor3 = T.Bg, BackgroundTransparency = 0.15, Parent = gui })
+Kit.corner(levelFrame, 10)
+Kit.stroke(levelFrame, T.Purple, 2)
+Kit.autoScale(levelFrame)
+local xpFill = Kit.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Purple, Parent = levelFrame })
+Kit.corner(xpFill, 10)
+local levelLabel = Kit.label(levelFrame, "", { Size = UDim2.fromScale(1, 1), ZIndex = 3 })
+
 local chaseLabel = Kit.new("TextLabel", {
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 62),
@@ -98,7 +107,7 @@ Kit.autoScale(chaseLabel)
 
 local slowLabel = Kit.label(gui, "🐢 남의 동물 근처라서 느려졌어요!", {
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 110),
+	Position = UDim2.new(0.5, 0, 0, 140),
 	Size = UDim2.fromOffset(400, 28),
 	TextColor3 = T.Orange,
 	TextStrokeTransparency = 0.3,
@@ -141,7 +150,7 @@ sideButton(rightCol, "⚔️ 대결", T.Red, 2, function()
 end)
 
 -------------------------------------------------------------------------------
--- 아래쪽: 던지기 버튼 + 파워 게이지
+-- 아래쪽: 파워 게이지 (던지기 선 앞 구역에 들어가면 자동으로 나타남)
 -------------------------------------------------------------------------------
 local bottom = Kit.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(460, 150), BackgroundTransparency = 1, Parent = gui })
 Kit.autoScale(bottom)
@@ -154,18 +163,18 @@ Kit.button(holdingBar, "취소", T.Red, function()
 	Remotes.Get("CancelHold"):FireServer()
 end, { Position = UDim2.new(1, -104, 0, 4), Size = UDim2.fromOffset(96, 38) })
 
-local gaugeInfo = Kit.label(bottom, "", { Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 24), TextStrokeTransparency = 0.3 })
-local gaugeBg = Kit.new("Frame", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = T.Bg, Parent = bottom })
+local gaugeFrame = Kit.new("Frame", { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 110), BackgroundTransparency = 1, Visible = false, Parent = bottom })
+local gaugeInfo = Kit.label(gaugeFrame, "", { Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 24), TextStrokeTransparency = 0.3 })
+local gaugeBg = Kit.new("Frame", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = T.Bg, Parent = gaugeFrame })
 Kit.corner(gaugeBg, 10)
-Kit.stroke(gaugeBg, Color3.new(0, 0, 0), 2)
+Kit.stroke(gaugeBg, Color3.new(0, 0, 0), 3)
 local gaugeFill = Kit.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = T.Green, Parent = gaugeBg })
 Kit.corner(gaugeFill, 10)
 local gaugeText = Kit.label(gaugeBg, "", { Size = UDim2.fromScale(1, 1), ZIndex = 3 })
+local gaugeHint = Kit.label(gaugeFrame, "👆 화면 아무 곳이나 클릭하면 던져요!", { Position = UDim2.fromOffset(0, 68), Size = UDim2.new(1, 0, 0, 30), TextColor3 = T.Yellow, TextStrokeTransparency = 0.2 })
 
-local throwButton = Kit.button(bottom, "🥕 꾹 눌러서 던지기 (F)", T.Orange, nil, { Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 0, 72) })
-
-local holding = false
-local holdStart = 0
+local gaugeActive = false
+local gaugeStart = 0
 local power = 0
 local chase = nil -- { EndTime, Model, Animal, Beam, Highlight, A0, A1 }
 local pendingThrow = false
@@ -180,31 +189,17 @@ local function inThrowZone()
 	return p.Z >= -30 and p.Z <= 3 and math.abs(p.X) <= 72
 end
 
-local function startHold()
-	if holding or not Data then
-		return
-	end
-	if chase or pendingThrow then
-		Kit.toast("먼저 나온 동물을 잡아야 해요!", "error")
-		return
-	end
-	if Data.Computed.Training then
-		Kit.toast("운동을 먼저 멈춰주세요!", "error")
-		return
-	end
-	if not inThrowZone() then
-		Kit.toast("하얀 던지기 선 앞에서만 던질 수 있어요!", "error")
-		return
-	end
-	holding = true
-	holdStart = os.clock()
+-- 게이지를 보여줄 수 있는 상태인지 (구역 안, 추격 중 아님, 운동 중 아님)
+local function canGauge()
+	return Data ~= nil and not chase and not pendingThrow and not Data.Computed.Training and inThrowZone()
 end
 
-local function releaseHold()
-	if not holding then
+local function throwNow()
+	if not gaugeActive then
 		return
 	end
-	holding = false
+	gaugeActive = false
+	gaugeFrame.Visible = false
 	pendingThrow = true
 	Remotes.Get("Throw"):FireServer(power)
 	task.delay(6, function()
@@ -212,24 +207,23 @@ local function releaseHold()
 	end)
 end
 
-throwButton.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		startHold()
-	end
-end)
-throwButton.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		releaseHold()
-	end
-end)
+-- 마우스 클릭 / F 키는 바로 던지고, 터치는 짧게 톡 눌렀을 때만 던진다 (화면 돌리기와 구분)
+local touches = {}
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.F then
-		startHold()
+	if processed then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.F then
+		throwNow()
+	elseif input.UserInputType == Enum.UserInputType.Touch then
+		touches[input] = { Time = os.clock(), Position = input.Position }
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
-	if input.KeyCode == Enum.KeyCode.F then
-		releaseHold()
+	local start = touches[input]
+	touches[input] = nil
+	if start and os.clock() - start.Time < 0.35 and (input.Position - start.Position).Magnitude < 25 then
+		throwNow()
 	end
 end)
 
@@ -454,18 +448,22 @@ RunService.RenderStepped:Connect(function()
 		-- 들판에 있을 땐 돌아올 수 있게 벽을 끈다
 		lineWall.CanCollide = not allowed and hrp ~= nil and hrp.Position.Z < 0
 	end
-	if holding then
+	local active = canGauge()
+	if active and not gaugeActive then
+		gaugeStart = os.clock()
+	end
+	gaugeActive = active
+	gaugeFrame.Visible = active
+	if active then
 		-- 0 -> 1 -> 0 왔다갔다하는 게이지
-		local t = (os.clock() - holdStart) / 0.9
+		local t = (os.clock() - gaugeStart) / 0.9
 		local phase = t % 2
 		power = if phase <= 1 then phase else 2 - phase
 		power = math.max(power, 0.02)
 		gaugeFill.Size = UDim2.fromScale(power, 1)
 		gaugeFill.BackgroundColor3 = T.Green:Lerp(T.Yellow, math.min(1, power * 2)):Lerp(T.Red, math.max(0, power * 2 - 1))
 		gaugeText.Text = expectedText(power)
-	elseif Data then
-		gaugeFill.Size = UDim2.fromScale(0, 1)
-		gaugeText.Text = "최대 " .. math.floor(Data.Computed.MaxDistance) .. "m"
+		gaugeHint.TextTransparency = 0.25 + 0.25 * math.sin(os.clock() * 6)
 	end
 
 	if chase then
@@ -486,7 +484,6 @@ end)
 -- 데이터 받기
 -------------------------------------------------------------------------------
 local lastSignature = ""
-local lastStrength = nil
 
 local function signature(data)
 	return HttpService:JSONEncode({
@@ -525,23 +522,24 @@ Remotes.Get("DataUpdate").OnClientEvent:Connect(function(data)
 	cashLabel.Text = "💰 " .. Format.Number(data.Cash)
 	incomeLabel.Text = "+" .. Format.Number(c.IncomePerSecond) .. "/초"
 	strengthLabel.Text = "💪 힘 " .. Format.Number(data.Strength)
+	local xpRatio = math.clamp(data.Xp / math.max(1, c.XpNeeded), 0, 1)
+	TweenService:Create(xpFill, TweenInfo.new(0.3), { Size = UDim2.fromScale(xpRatio, 1) }):Play()
+	levelLabel.Text = string.format("⭐ Lv.%d   경험치 %s / %s   (레벨 업 시 힘 +%s)", data.Level, Format.Number(data.Xp), Format.Number(c.XpNeeded), Format.Number(c.LevelStrength))
 
 	if c.Training then
 		trainButton.Text = "⏸ 운동 멈추기"
 		trainButton.BackgroundColor3 = T.Red
-		if lastStrength and data.Strength > lastStrength then
-			floatText("+" .. Format.Number(data.Strength - lastStrength) .. " 💪", T.Orange)
+		if previous and (data.Xp ~= previous.Xp or data.Level ~= previous.Level) then
+			floatText("+" .. Format.Number(c.TrainGain) .. " 경험치", T.Purple)
 		end
 	else
 		trainButton.Text = "💪 운동하기"
 		trainButton.BackgroundColor3 = T.Orange
 	end
-	lastStrength = data.Strength
 
 	local food = Foods.Get(data.EquippedFood) or Foods.Get(Foods.Default)
 	local luckText = if c.LuckMult > 1 then string.format(" · 🍀x%.1f", c.LuckMult) else ""
 	gaugeInfo.Text = string.format("먹이: %s (무한) · 행운 x%.1f%s", food.Name, c.Luck, luckText)
-	throwButton.Text = string.format("%s 꾹 눌러서 던지기 (F)", if food.Price == 0 then "🥕" else "🍖")
 
 	slowLabel.Visible = c.Slowed
 
@@ -573,8 +571,6 @@ end)
 ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	if prompt.Name == "ShopPrompt" then
 		panels.Shop.Open("먹이")
-	elseif prompt.Name == "GymPrompt" then
-		panels.Shop.Open("운동기구")
 	elseif prompt.Name == "ArenaPrompt" then
 		panels.Battle.Open("경기장")
 	end

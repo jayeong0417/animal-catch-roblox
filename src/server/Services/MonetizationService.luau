@@ -33,9 +33,8 @@ local function grantProduct(player: Player, key: string): boolean
 		S.DataService.Notify(player, "💵 돈 +" .. Format.Number(amount), "success")
 	elseif key == "StrengthPack" then
 		local amount = ps.TrainGain(player, data) * 600
-		data.Strength += amount
-		S.DataService.Notify(player, "🏋️ 힘 +" .. Format.Number(amount), "success")
-		ps.UpdateWalkSpeed(player)
+		S.DataService.Notify(player, "🏋️ 경험치 +" .. Format.Number(amount), "success")
+		S.GymService.AddXp(player, amount)
 	else
 		return false
 	end

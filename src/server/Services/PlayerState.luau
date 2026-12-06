@@ -133,6 +133,8 @@ function PlayerState.Init(services)
 			LuckMult = PlayerState.LuckMult(player, data),
 			IncomePerSecond = PlayerState.IncomePerSecond(player, data),
 			TrainGain = PlayerState.TrainGain(player, data),
+			XpNeeded = Gym.XpNeeded(data.Level),
+			LevelStrength = Gym.LevelStrength(data.Level),
 			Slots = PlayerState.Slots(player, data),
 			Passes = state.Passes,
 			Training = state.Training,

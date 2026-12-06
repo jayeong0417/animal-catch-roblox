@@ -1,10 +1,9 @@
 --!nocheck
--- 돈으로 사는 것들: 먹이, 운동기구 업그레이드, 우리 칸 확장
+-- 돈으로 사는 것들: 먹이, 우리 칸 확장 (운동기구 업그레이드는 GymService)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Foods = require(Shared.Foods)
-local Gym = require(Shared.Gym)
 local Pens = require(Shared.Pens)
 local Remotes = require(Shared.Remotes)
 local Format = require(Shared.Format)
@@ -57,23 +56,6 @@ function ShopService.Start()
 		end
 		data.EquippedFood = food.Id
 		S.DataService.Dirty(player)
-	end)
-
-	Remotes.Get("UpgradeGym").OnServerEvent:Connect(function(player)
-		local data = S.DataService.Get(player)
-		if not data or not S.PlayerState.Cooldown(player, "Shop", 0.15) then
-			return
-		end
-		local nextLevel = Gym.Levels[data.GymLevel + 1]
-		if not nextLevel then
-			S.DataService.Notify(player, "이미 최고 운동기구예요!", "info")
-			return
-		end
-		if spend(player, data, nextLevel.Cost) then
-			data.GymLevel += 1
-			S.DataService.Notify(player, "💪 " .. nextLevel.Name .. " 으로 업그레이드! (1초에 힘 +" .. nextLevel.Gain .. ")", "success")
-			S.DataService.Dirty(player)
-		end
 	end)
 
 	Remotes.Get("UpgradePen").OnServerEvent:Connect(function(player)

@@ -31,7 +31,9 @@ local function template()
 	return {
 		Cash = 0,
 		Strength = 0,
-		GymLevel = 1,
+		GymLevel = 1, -- 운동기구 단계 (1~20)
+		Level = 1, -- 플레이어 레벨
+		Xp = 0, -- 지금 레벨의 경험치
 		PenUpgrades = 0, -- 돈으로 늘린 우리 칸
 		RobuxSlots = 0, -- 로벅스로 늘린 우리 칸
 		Foods = {}, -- [foodId] = true (산 먹이, 무한 사용)
@@ -55,6 +57,7 @@ local function reconcile(data)
 			data[key] = value
 		end
 	end
+	data.GymLevel = math.clamp(data.GymLevel, 1, 20)
 	-- 예전 데이터(먹이 개수)를 '보유' 로 바꾸기
 	for id, value in data.Foods do
 		data.Foods[id] = if value == true or (typeof(value) == "number" and value > 0) then true else nil
