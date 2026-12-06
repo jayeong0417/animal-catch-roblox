@@ -16,8 +16,8 @@ local AnimalModel = require(Shared.AnimalModel)
 local ThrowService = {}
 local S
 
-ThrowService.SlowRadius = 40 -- 남의 동물과 이 거리 안이면 느려짐
-ThrowService.FleeRadius = 45 -- 플레이어가 이 거리 안에 오면 도망
+ThrowService.SlowRadius = 25 -- 남의 동물과 이 거리 안이면 느려짐
+ThrowService.FleeRadius = 30 -- 플레이어가 이 거리 안에 오면 도망
 ThrowService.RunSeconds = 3.5 -- 이만큼 달리면
 ThrowService.RestSeconds = 1.1 -- 이만큼 쉰다 (지쳐서)
 ThrowService.AnnounceRarity = 6 -- 이 등급 이상이 나오면 모두에게 알림
@@ -30,7 +30,7 @@ local wilds = {} -- 활동 중인 야생 동물 목록
 
 local function timeLimit(distance: number, rarity: number): number
 	-- 멀리 갈수록 달려가는 시간이 필요하니 더 길게
-	return math.floor(20 + distance / 15 + rarity * 2)
+	return math.floor(20 + distance / 8 + rarity * 2)
 end
 
 local function despawn(wild)

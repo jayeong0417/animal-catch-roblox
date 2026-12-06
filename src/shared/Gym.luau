@@ -44,7 +44,7 @@ end
 
 -- 힘 -> 최대 던지기 거리 (스터드)
 function Gym.MaxDistance(strength: number): number
-	return math.min(30 + 5 * math.sqrt(math.max(0, strength)), 1295)
+	return math.min(15 + 2 * math.sqrt(math.max(0, strength)), 435)
 end
 
 -- 힘이 세지면 조금 더 빨리 달린다 (최대 +12)

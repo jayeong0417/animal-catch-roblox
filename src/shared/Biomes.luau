@@ -12,8 +12,8 @@ end
 
 Biomes.List = {
 	{
-		Id = "Meadow", Name = "초원", Start = 0, End = 80,
-		Ground = rgb(110, 200, 90), IncomeBase = 1, PowerBase = 1,
+		Id = "Meadow", Name = "초원", Start = 0, End = 35,
+		Ground = rgb(75, 151, 75), IncomeBase = 1, PowerBase = 1,
 		Animals = {
 			{ "토끼", rgb(240, 240, 240) }, { "병아리", rgb(255, 225, 70) }, { "양", rgb(250, 250, 235) },
 			{ "돼지", rgb(255, 170, 190) }, { "젖소", rgb(60, 60, 60) }, { "백마", rgb(255, 255, 255) },
@@ -21,7 +21,7 @@ Biomes.List = {
 		},
 	},
 	{
-		Id = "Forest", Name = "숲", Start = 80, End = 180,
+		Id = "Forest", Name = "숲", Start = 35, End = 75,
 		Ground = rgb(50, 130, 60), IncomeBase = 5, PowerBase = 2.2,
 		Animals = {
 			{ "다람쥐", rgb(170, 110, 60) }, { "고슴도치", rgb(130, 100, 80) }, { "너구리", rgb(120, 115, 110) },
@@ -30,7 +30,7 @@ Biomes.List = {
 		},
 	},
 	{
-		Id = "Desert", Name = "사막", Start = 180, End = 320,
+		Id = "Desert", Name = "사막", Start = 75, End = 125,
 		Ground = rgb(235, 205, 130), IncomeBase = 25, PowerBase = 4.8,
 		Animals = {
 			{ "도마뱀", rgb(150, 170, 80) }, { "미어캣", rgb(200, 160, 110) }, { "낙타", rgb(205, 165, 100) },
@@ -39,7 +39,7 @@ Biomes.List = {
 		},
 	},
 	{
-		Id = "Snow", Name = "설원", Start = 320, End = 500,
+		Id = "Snow", Name = "설원", Start = 125, End = 185,
 		Ground = rgb(235, 245, 255), IncomeBase = 120, PowerBase = 10,
 		Animals = {
 			{ "펭귄", rgb(40, 40, 50) }, { "북극토끼", rgb(250, 250, 255) }, { "물개", rgb(130, 140, 150) },
@@ -48,7 +48,7 @@ Biomes.List = {
 		},
 	},
 	{
-		Id = "Jungle", Name = "정글", Start = 500, End = 720,
+		Id = "Jungle", Name = "정글", Start = 185, End = 255,
 		Ground = rgb(30, 110, 40), IncomeBase = 600, PowerBase = 22,
 		Animals = {
 			{ "개구리", rgb(80, 200, 60) }, { "앵무새", rgb(230, 50, 50) }, { "원숭이", rgb(140, 90, 50) },
@@ -57,7 +57,7 @@ Biomes.List = {
 		},
 	},
 	{
-		Id = "Volcano", Name = "화산", Start = 720, End = 980,
+		Id = "Volcano", Name = "화산", Start = 255, End = 340,
 		Ground = rgb(70, 40, 35), IncomeBase = 3000, PowerBase = 48,
 		Animals = {
 			{ "용암 달팽이", rgb(255, 120, 40) }, { "불도마뱀", rgb(255, 80, 30) }, { "용암 거북", rgb(120, 50, 30) },
@@ -66,7 +66,7 @@ Biomes.List = {
 		},
 	},
 	{
-		Id = "Sky", Name = "하늘섬", Start = 980, End = 1300,
+		Id = "Sky", Name = "하늘섬", Start = 340, End = 440,
 		Ground = rgb(200, 230, 255), IncomeBase = 15000, PowerBase = 100,
 		Animals = {
 			{ "구름 양", rgb(255, 255, 255) }, { "바람 새", rgb(170, 230, 255) }, { "별 고양이", rgb(255, 240, 150) },

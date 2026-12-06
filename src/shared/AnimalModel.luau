@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Rarities = require(script.Parent.Rarities)
 local Foods = require(script.Parent.Foods)
+local Lego = require(script.Parent.Lego)
 
 local AnimalModel = {}
 
@@ -43,7 +44,7 @@ function AnimalModel.Build(animal, showLabel: boolean?)
 		local body = part({ Name = "Body", Size = bodySize, Color = animal.Color, Parent = model })
 		local headSize = Vector3.new(1.5, 1.5, 1.5) * scale
 		local headCf = CFrame.new(0, bodySize.Y * 0.45, -bodySize.Z * 0.55)
-		local head = part({ Name = "Head", Size = headSize, Color = animal.Color, CFrame = headCf, Parent = model })
+		part({ Name = "Head", Size = headSize, Color = animal.Color, CFrame = headCf, Parent = model })
 		for _, side in { -1, 1 } do
 			part({
 				Name = "Eye",
@@ -78,7 +79,6 @@ function AnimalModel.Build(animal, showLabel: boolean?)
 		})
 		-- 높은 등급은 반짝반짝
 		if animal.Rarity >= 6 then
-			head.Material = Enum.Material.Neon
 			local light = Instance.new("PointLight")
 			light.Color = rarity.Color
 			light.Range = 10
@@ -96,6 +96,7 @@ function AnimalModel.Build(animal, showLabel: boolean?)
 			sparkle.Parent = body
 		end
 		model.PrimaryPart = body
+		Lego.Apply(model)
 	end
 
 	model.Name = animal.Name
@@ -142,6 +143,7 @@ function AnimalModel.BuildFood(foodId: string)
 		CanQuery = false,
 	})
 	p.Shape = Enum.PartType[food.Shape]
+	Lego.ApplyPart(p)
 	if food.Shape == "Cylinder" then
 		p.Size = Vector3.new(food.Size * 1.6, food.Size * 0.6, food.Size * 0.6)
 	end

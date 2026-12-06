@@ -7,7 +7,7 @@ local Battle = {}
 Battle.StageCount = 20
 Battle.HpPerPower = 8
 Battle.MaxTurns = 60
-Battle.ArenaRadius = 70 -- 경기장 중심에서 이 거리 안에 있어야 NPC 대결 가능
+Battle.ArenaRadius = 32 -- 경기장 중심에서 이 거리 안에 있어야 NPC 대결 가능
 Battle.PvpRewardPerPower = 25 -- PvP 승리 보상 = 상대 동물 힘 x 이 값
 
 Battle.Stages = {}

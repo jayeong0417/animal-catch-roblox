@@ -3,6 +3,8 @@
 --   재질(4단계마다): 나무 -> 쇠 -> 황금 -> 다이아 -> 우주
 --   종류(단계마다): 아령 -> 벤치프레스 -> 러닝머신 -> 샌드백
 -- 단계가 높을수록 크기도 조금씩 커지고, 반짝이·빛 효과가 붙는다.
+local Lego = require(script.Parent.Lego)
+
 local EquipmentModel = {}
 
 local TIERS = {
@@ -142,6 +144,7 @@ function EquipmentModel.Build(level: number, base: CFrame, dim: boolean?)
 	end
 
 	model.PrimaryPart = pad
+	Lego.Apply(model)
 	return model
 end
 

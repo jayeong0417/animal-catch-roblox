@@ -36,7 +36,7 @@ return function(ctx)
 		Kit.label(info, string.format("⚔️ 힘 %s  ·  이기면 💰%s", Format.Number(stage.Power), Format.Number(stage.Reward)), { Position = UDim2.fromOffset(92, 38), Size = UDim2.new(1, -100, 0, 24), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.Yellow })
 		Kit.label(info, "지면 보상 없이 1단계로! (동물은 안 잃어요) · 최고 " .. data.BestStage .. "단계", { Position = UDim2.fromOffset(92, 66), Size = UDim2.new(1, -100, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = T.Sub })
 
-		Kit.label(content, "🏟 맵 뒤쪽 보라색 경기장 안에서 대결할 수 있어요", { LayoutOrder = 1, TextColor3 = T.Purple })
+		Kit.label(content, "🏟 우리 뒤쪽 경기장 안에서 대결할 수 있어요", { LayoutOrder = 1, TextColor3 = T.Purple })
 		Kit.label(content, "싸울 동물을 고르세요 (힘 순서)", { LayoutOrder = 2, TextColor3 = T.Sub, TextXAlignment = Enum.TextXAlignment.Left })
 
 		local list = {}

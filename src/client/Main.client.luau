@@ -187,7 +187,7 @@ local function inThrowZone()
 		return false
 	end
 	local p = hrp.Position
-	return p.Z >= -30 and p.Z <= 3 and math.abs(p.X) <= 72
+	return p.Z >= -20 and p.Z <= 3 and math.abs(p.X) <= 37
 end
 
 -- 게이지를 보여줄 수 있는 상태인지 (구역 안, 추격 중 아님, 운동 중 아님)
