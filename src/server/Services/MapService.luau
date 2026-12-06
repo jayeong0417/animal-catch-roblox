@@ -90,47 +90,167 @@ local function prompt(parentPart, name, actionText, objectText)
 	return p
 end
 
+local PEN_COLORS = {
+	Color3.fromRGB(255, 90, 90),
+	Color3.fromRGB(255, 160, 50),
+	Color3.fromRGB(255, 215, 60),
+	Color3.fromRGB(90, 210, 90),
+	Color3.fromRGB(60, 200, 220),
+	Color3.fromRGB(80, 130, 255),
+	Color3.fromRGB(170, 100, 255),
+	Color3.fromRGB(255, 110, 200),
+}
+
+local function hubDeco(parent, props)
+	props.CanCollide = false
+	props.Parent = parent
+	return part(props)
+end
+
+-- 동글동글한 만화풍 나무
+local function cartoonTree(parent, pos, scale, leaf)
+	local trunk = hubDeco(parent, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(7 * scale, 2 * scale, 2 * scale), Color = Color3.fromRGB(150, 100, 60) })
+	trunk.CFrame = CFrame.new(pos + Vector3.new(0, 3.5 * scale, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	hubDeco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.one * 8 * scale, Position = pos + Vector3.new(0, 9 * scale, 0), Color = leaf })
+	hubDeco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.one * 5 * scale, Position = pos + Vector3.new(2.5 * scale, 7.5 * scale, 1.5 * scale), Color = leaf:Lerp(Color3.new(1, 1, 1), 0.15) })
+end
+
+local function lampPost(parent, pos, color)
+	hubDeco(parent, { Size = Vector3.new(0.8, 10, 0.8), Position = pos + Vector3.new(0, 5, 0), Color = Color3.fromRGB(60, 60, 80) })
+	local bulb = hubDeco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.one * 2.4, Position = pos + Vector3.new(0, 10.6, 0), Color = color, Material = Enum.Material.Neon })
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 18
+	light.Brightness = 1
+	light.Parent = bulb
+end
+
+local function balloon(parent, pos, color, height)
+	hubDeco(parent, { Size = Vector3.new(0.1, height, 0.1), Position = pos + Vector3.new(0, height / 2, 0), Color = Color3.new(1, 1, 1) })
+	hubDeco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.new(2.6, 3.2, 2.6), Position = pos + Vector3.new(0, height + 1.4, 0), Color = color, Material = Enum.Material.SmoothPlastic })
+end
+
+local function flowerPatch(parent, pos, rng)
+	for _ = 1, 6 do
+		local color = PEN_COLORS[rng:NextInteger(1, #PEN_COLORS)]
+		local p = pos + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
+		hubDeco(parent, { Size = Vector3.new(0.2, 1, 0.2), Position = p + Vector3.new(0, 0.5, 0), Color = Color3.fromRGB(60, 160, 60) })
+		hubDeco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.one * 1, Position = p + Vector3.new(0, 1.2, 0), Color = color })
+	end
+end
+
 local function buildHub()
 	local hub = Instance.new("Folder")
 	hub.Name = "Hub"
 	hub.Parent = mapFolder
+	local rng = Random.new(11)
 
-	part({ Name = "HubGround", Size = Vector3.new(340, 4, 262), Position = Vector3.new(0, -2, -130), Color = Color3.fromRGB(120, 190, 100), Material = Enum.Material.Grass, Parent = hub })
+	-- 체크무늬 잔디 바닥
+	part({ Name = "HubBase", Size = Vector3.new(340, 4, 262), Position = Vector3.new(0, -2.05, -130), Color = Color3.fromRGB(110, 200, 90), Material = Enum.Material.SmoothPlastic, Parent = hub })
+	local tilesX, tilesZ = 17, 13
+	local tileW, tileD = 340 / tilesX, 262 / tilesZ
+	for ix = 0, tilesX - 1 do
+		for iz = 0, tilesZ - 1 do
+			if (ix + iz) % 2 == 0 then
+				hubDeco(hub, { Name = "Tile", Size = Vector3.new(tileW, 0.1, tileD), Position = Vector3.new(-170 + tileW * (ix + 0.5), 0.02, -261 + tileD * (iz + 0.5)), Color = Color3.fromRGB(130, 215, 105), Material = Enum.Material.SmoothPlastic })
+			end
+		end
+	end
 
+	-- 길 (베이지색)
+	local pathColor = Color3.fromRGB(245, 225, 175)
+	hubDeco(hub, { Name = "Path", Size = Vector3.new(16, 0.15, 110), Position = Vector3.new(0, 0.08, -55), Color = pathColor })
+	hubDeco(hub, { Name = "Path", Size = Vector3.new(7, 0.15, 64), Position = Vector3.new(0, 0.08, -150), Color = pathColor }) -- 우리 사이로 경기장 가는 길
+	hubDeco(hub, { Name = "Path", Size = Vector3.new(320, 0.15, 12), Position = Vector3.new(0, 0.08, -85), Color = pathColor })
+	hubDeco(hub, { Name = "Path", Size = Vector3.new(12, 0.15, 30), Position = Vector3.new(110, 0.08, -70), Color = pathColor })
+
+	-- 스폰 (동그란 무대)
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Anchored = true
-	spawn.Size = Vector3.new(12, 1, 12)
-	spawn.Position = Vector3.new(0, 0.5, -45)
-	spawn.Color = Color3.fromRGB(255, 220, 120)
+	spawn.Shape = Enum.PartType.Cylinder
+	spawn.Size = Vector3.new(1, 16, 16)
+	spawn.CFrame = CFrame.new(0, 0.5, -45) * CFrame.Angles(0, 0, math.rad(90))
+	spawn.Color = Color3.fromRGB(255, 230, 120)
 	spawn.Duration = 0
 	spawn.Neutral = true
 	spawn.TopSurface = Enum.SurfaceType.Smooth
 	spawn.Parent = hub
+	local ring = hubDeco(hub, { Name = "SpawnRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 20, 20), Color = Color3.fromRGB(255, 120, 160) })
+	ring.CFrame = CFrame.new(0, 0.4, -45) * CFrame.Angles(0, 0, math.rad(90))
+	for i = 0, 5 do
+		local angle = math.rad(i * 60)
+		balloon(hub, Vector3.new(math.cos(angle) * 11, 0, -45 + math.sin(angle) * 11), PEN_COLORS[i + 1], 9 + (i % 2) * 2)
+	end
 
-	-- 던지기 선과 구역 표시
-	part({ Name = "ThrowLine", Size = Vector3.new(144, 0.3, 2), Position = Vector3.new(0, 0.15, -1), Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon, CanCollide = false, Parent = hub })
-	part({ Name = "ThrowZone", Size = Vector3.new(144, 0.2, 30), Position = Vector3.new(0, 0.1, -16), Color = Color3.fromRGB(255, 245, 200), Transparency = 0.5, CanCollide = false, Parent = hub })
+	-- 던지기 구역 (노랑/하양 줄무늬 발판)
+	for i = 0, 11 do
+		hubDeco(hub, { Name = "ThrowZoneStripe", Size = Vector3.new(12, 0.2, 30), Position = Vector3.new(-66 + i * 12, 0.1, -16), Color = if i % 2 == 0 then Color3.fromRGB(255, 225, 80) else Color3.fromRGB(255, 250, 230) })
+	end
+	hubDeco(hub, { Name = "ThrowLine", Size = Vector3.new(144, 0.3, 2), Position = Vector3.new(0, 0.2, -1), Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon })
 
-	-- 먹이 상점
+	-- 가로등과 나무, 꽃
+	for z = -70, -10, 30 do
+		for _, sx in { -10, 10 } do
+			lampPost(hub, Vector3.new(sx, 0, z), PEN_COLORS[((z // 30) % #PEN_COLORS) + 1])
+		end
+	end
+	for _ = 1, 18 do
+		local side = if rng:NextNumber() < 0.5 then -1 else 1
+		local z = if rng:NextNumber() < 0.5 then rng:NextNumber(-250, -160) else rng:NextNumber(-80, -10)
+		cartoonTree(hub, Vector3.new(side * rng:NextNumber(150, 164), 0, z), rng:NextNumber(0.9, 1.3), Color3.fromRGB(80, rng:NextInteger(170, 210), 70))
+	end
+	for _ = 1, 8 do
+		cartoonTree(hub, Vector3.new(rng:NextNumber(-150, 150), 0, rng:NextNumber(-255, -248)), rng:NextNumber(1, 1.4), Color3.fromRGB(90, 190, 80))
+	end
+	for _ = 1, 16 do
+		local side = if rng:NextNumber() < 0.5 then -1 else 1
+		flowerPatch(hub, Vector3.new(side * rng:NextNumber(20, 70), 0, rng:NextNumber(-75, -35)), rng)
+	end
+
+	-- 먹이 상점 (줄무늬 차양 가게)
 	local shop = Instance.new("Model")
 	shop.Name = "Shop"
 	shop.Parent = hub
-	part({ Name = "Counter", Size = Vector3.new(24, 4, 6), Position = Vector3.new(110, 2, -55), Color = Color3.fromRGB(170, 110, 60), Parent = shop })
-	part({ Name = "Roof", Size = Vector3.new(28, 1, 14), Position = Vector3.new(110, 12, -55), Color = Color3.fromRGB(240, 80, 80), Parent = shop })
+	part({ Name = "Counter", Size = Vector3.new(24, 4, 6), Position = Vector3.new(110, 2, -55), Color = Color3.fromRGB(255, 200, 120), Parent = shop })
+	part({ Name = "CounterTop", Size = Vector3.new(25, 0.6, 7), Position = Vector3.new(110, 4.3, -55), Color = Color3.new(1, 1, 1), Parent = shop })
 	for _, x in { -12, 12 } do
-		part({ Name = "Pole", Size = Vector3.new(1, 11, 1), Position = Vector3.new(110 + x, 6, -55), Color = Color3.fromRGB(240, 240, 240), Parent = shop })
+		part({ Name = "Pole", Size = Vector3.new(1, 11, 1), Position = Vector3.new(110 + x, 6, -55), Color = Color3.new(1, 1, 1), Parent = shop })
 	end
-	sign(shop, "🥕 먹이 상점", CFrame.new(110, 15, -48), 24, Color3.fromRGB(240, 140, 40))
+	for i = 0, 6 do
+		local stripe = part({ Name = "Awning", Size = Vector3.new(4, 0.6, 14), Color = if i % 2 == 0 then Color3.fromRGB(255, 80, 90) else Color3.new(1, 1, 1), CanCollide = false, Parent = shop })
+		stripe.CFrame = CFrame.new(98 + i * 4, 12, -55) * CFrame.Angles(math.rad(-12), 0, 0)
+	end
+	-- 지붕 위 큰 당근
+	local carrot = hubDeco(shop, { Name = "BigCarrot", Shape = Enum.PartType.Cylinder, Size = Vector3.new(7, 2.6, 2.6), Color = Color3.fromRGB(255, 140, 30) })
+	carrot.CFrame = CFrame.new(110, 17, -55) * CFrame.Angles(0, 0, math.rad(60))
+	hubDeco(shop, { Name = "CarrotLeaf", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 2.4, 1.6), Position = Vector3.new(111.8, 20.5, -55), Color = Color3.fromRGB(70, 190, 70) })
+	sign(shop, "🥕 먹이 상점", CFrame.new(110, 8, -51.5), 14, Color3.fromRGB(255, 140, 40))
 	prompt(part({ Name = "PromptPart", Size = Vector3.new(4, 4, 4), Position = Vector3.new(110, 3, -50), Transparency = 1, CanCollide = false, Parent = shop }), "ShopPrompt", "상점 열기", "먹이 상점")
 
-	-- 경기장
+	-- 경기장 (알록달록 링 + 관중석 계단 + 깃발)
 	local arena = Instance.new("Model")
 	arena.Name = "Arena"
 	arena.Parent = hub
-	local floor = part({ Name = "Floor", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 64, 64), Color = Color3.fromRGB(200, 170, 120), Material = Enum.Material.Sand, Parent = arena })
+	local floor = part({ Name = "Floor", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 64, 64), Color = Color3.fromRGB(250, 235, 200), Parent = arena })
 	floor.CFrame = CFrame.new(0, 0.5, -215) * CFrame.Angles(0, 0, math.rad(90))
-	part({ Name = "Center", Size = Vector3.new(16, 0.2, 2), Position = Vector3.new(0, 1.05, -215), Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon, CanCollide = false, Parent = arena })
-	sign(arena, "⚔️ 경기장", CFrame.new(0, 18, -184), 30, Color3.fromRGB(150, 40, 200))
+	local inner = hubDeco(arena, { Name = "Inner", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 40, 40), Color = Color3.fromRGB(190, 120, 255) })
+	inner.CFrame = CFrame.new(0, 1.05, -215) * CFrame.Angles(0, 0, math.rad(90))
+	hubDeco(arena, { Name = "Center", Size = Vector3.new(16, 0.2, 2), Position = Vector3.new(0, 1.2, -215), Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon })
+	for i = 0, 15 do
+		local angle = math.rad(i * 22.5)
+		if math.sin(angle) < 0.9 then -- 입구 쪽은 비워둠
+			local pos = Vector3.new(math.cos(angle) * 36, 0, -215 + math.sin(angle) * 36)
+			local seat = part({ Name = "Seat", Size = Vector3.new(12, 2, 4), Color = PEN_COLORS[(i % #PEN_COLORS) + 1], Parent = arena })
+			seat.CFrame = CFrame.lookAt(pos + Vector3.new(0, 1, 0), Vector3.new(0, 1, -215))
+			local seat2 = part({ Name = "Seat", Size = Vector3.new(12, 2, 4), Color = PEN_COLORS[((i + 3) % #PEN_COLORS) + 1], Parent = arena })
+			seat2.CFrame = CFrame.lookAt(Vector3.new(math.cos(angle) * 40, 3, -215 + math.sin(angle) * 40), Vector3.new(0, 3, -215))
+		end
+	end
+	for _, fx in { -30, 30 } do
+		hubDeco(arena, { Name = "FlagPole", Size = Vector3.new(0.6, 18, 0.6), Position = Vector3.new(fx, 9, -184), Color = Color3.new(1, 1, 1) })
+		hubDeco(arena, { Name = "Flag", Size = Vector3.new(0.2, 4, 6), Position = Vector3.new(fx, 16, -181), Color = if fx < 0 then Color3.fromRGB(255, 90, 90) else Color3.fromRGB(80, 130, 255) })
+	end
+	sign(arena, "⚔️ 경기장", CFrame.new(0, 18, -184), 30, Color3.fromRGB(150, 70, 230))
 	prompt(part({ Name = "PromptPart", Size = Vector3.new(4, 4, 4), Position = Vector3.new(0, 3, -205), Transparency = 1, CanCollide = false, Parent = arena }), "ArenaPrompt", "대결하기", "경기장")
 
 	-- 우리(플롯)
@@ -143,15 +263,30 @@ local function buildHub()
 			Name = "PenFloor",
 			Size = Vector3.new(PLOT_SIZE, 1, PLOT_SIZE),
 			Position = Vector3.new(x, 0.5, PLOT_Z),
-			Color = Color3.fromRGB(190, 160, 110),
-			Material = Enum.Material.WoodPlanks,
+			Color = PEN_COLORS[i]:Lerp(Color3.new(1, 1, 1), 0.55),
+			Material = Enum.Material.SmoothPlastic,
 			Parent = model,
 		})
 		local click = Instance.new("ClickDetector")
 		click.MaxActivationDistance = 80
 		click.Parent = floorPart
-		local fenceColor = Color3.fromRGB(140, 90, 50)
+		local fenceColor = PEN_COLORS[i]
 		local half = PLOT_SIZE / 2
+		-- 바닥 테두리
+		part({ Name = "Border", Size = Vector3.new(PLOT_SIZE + 2, 0.8, PLOT_SIZE + 2), Position = Vector3.new(x, 0.4, PLOT_Z), Color = Color3.new(1, 1, 1), CanCollide = false, Parent = model })
+		-- 모서리 기둥 + 동그란 꼭지
+		for _, cx in { -half, half } do
+			for _, cz in { -half, half } do
+				part({ Name = "Corner", Size = Vector3.new(1.6, 4.4, 1.6), Position = Vector3.new(x + cx, 2.2, PLOT_Z + cz), Color = Color3.new(1, 1, 1), Parent = model })
+				local knob = part({ Name = "Knob", Shape = Enum.PartType.Ball, Size = Vector3.one * 2.2, Position = Vector3.new(x + cx, 5, PLOT_Z + cz), Color = fenceColor, CanCollide = false, Parent = model })
+				knob.Material = Enum.Material.SmoothPlastic
+			end
+		end
+		-- 입구 아치
+		for _, gx in { -6, 6 } do
+			part({ Name = "GatePost", Size = Vector3.new(1.4, 9, 1.4), Position = Vector3.new(x + gx, 4.5, PLOT_Z + half), Color = Color3.new(1, 1, 1), Parent = model })
+		end
+		part({ Name = "GateTop", Size = Vector3.new(14, 1.6, 1.8), Position = Vector3.new(x, 9.6, PLOT_Z + half), Color = fenceColor, CanCollide = false, Parent = model })
 		part({ Name = "Fence", Size = Vector3.new(PLOT_SIZE, 3, 1), Position = Vector3.new(x, 2.5, PLOT_Z - half), Color = fenceColor, Parent = model })
 		part({ Name = "Fence", Size = Vector3.new(1, 3, PLOT_SIZE), Position = Vector3.new(x - half, 2.5, PLOT_Z), Color = fenceColor, Parent = model })
 		part({ Name = "Fence", Size = Vector3.new(1, 3, PLOT_SIZE), Position = Vector3.new(x + half, 2.5, PLOT_Z), Color = fenceColor, Parent = model })
@@ -159,10 +294,11 @@ local function buildHub()
 			part({ Name = "Fence", Size = Vector3.new(10, 3, 1), Position = Vector3.new(x + side * 11, 2.5, PLOT_Z + half), Color = fenceColor, Parent = model })
 		end
 		-- 우리 위에 떠 있는 이름표 (소유자 / 빈 우리)
-		local nameAnchor = part({ Name = "NameAnchor", Size = Vector3.new(1, 1, 1), Position = Vector3.new(x, 14, PLOT_Z), Transparency = 1, CanCollide = false, CanQuery = false, Parent = model })
+		local nameAnchor = part({ Name = "NameAnchor", Size = Vector3.new(1, 1, 1), Position = Vector3.new(x, 24, PLOT_Z), Transparency = 1, CanCollide = false, CanQuery = false, Parent = model })
 		local billboard = Instance.new("BillboardGui")
-		billboard.Size = UDim2.fromOffset(260, 60)
+		billboard.Size = UDim2.fromOffset(170, 30)
 		billboard.MaxDistance = 220
+		billboard.Enabled = false -- 주인이 있을 때만 보임
 		billboard.Parent = nameAnchor
 		local nameLabel = Instance.new("TextLabel")
 		nameLabel.Size = UDim2.fromScale(1, 1)
@@ -171,7 +307,7 @@ local function buildHub()
 		nameLabel.TextScaled = true
 		nameLabel.TextColor3 = Color3.new(1, 1, 1)
 		nameLabel.TextStrokeTransparency = 0.2
-		nameLabel.Text = "빈 우리"
+		nameLabel.Text = ""
 		nameLabel.Parent = billboard
 		-- 우리 앞 작은 팻말
 		local plaque = sign(model, "빈 우리", CFrame.new(x - 11, 4.6, PLOT_Z + half + 0.8), 8, Color3.fromRGB(90, 60, 40))
@@ -423,15 +559,6 @@ local BIOME_PROPS = {
 	end,
 }
 
-local BIOME_MATERIALS = {
-	Meadow = Enum.Material.Grass,
-	Forest = Enum.Material.LeafyGrass,
-	Desert = Enum.Material.Sand,
-	Snow = Enum.Material.Snow,
-	Jungle = Enum.Material.Grass,
-	Volcano = Enum.Material.Basalt,
-	Sky = Enum.Material.SmoothPlastic,
-}
 
 local function groundText(parent, text, position, width)
 	local p = deco(parent, { Name = "DistanceText", Size = Vector3.new(width, 0.2, width * 0.35), Position = position, Transparency = 1 })
@@ -541,8 +668,8 @@ end
 
 -- 허브(시작 구역)를 감싸는 벽돌 벽
 local function buildHubWalls(hub)
-	local brick = Color3.fromRGB(200, 110, 90)
-	local trim = Color3.fromRGB(255, 220, 120)
+	local brick = Color3.fromRGB(255, 245, 230)
+	local trim = Color3.fromRGB(255, 120, 150)
 	local segments = {
 		{ Vector3.new(0, 0, -261), Vector3.new(342, 0, 3) }, -- 뒤
 		{ Vector3.new(-170, 0, -130), Vector3.new(3, 0, 262) }, -- 왼쪽
@@ -552,8 +679,16 @@ local function buildHubWalls(hub)
 	}
 	for _, seg in segments do
 		local pos, size = seg[1], seg[2]
-		part({ Name = "HubWall", Size = Vector3.new(size.X, 12, size.Z), Position = pos + Vector3.new(0, 6, 0), Color = brick, Material = Enum.Material.Brick, Parent = hub })
-		part({ Name = "HubWallTrim", Size = Vector3.new(size.X + 0.6, 1, size.Z + 0.6), Position = pos + Vector3.new(0, 12.5, 0), Color = trim, Parent = hub })
+		part({ Name = "HubWall", Size = Vector3.new(size.X, 10, size.Z), Position = pos + Vector3.new(0, 5, 0), Color = brick, Material = Enum.Material.SmoothPlastic, Parent = hub })
+		part({ Name = "HubWallStripe", Size = Vector3.new(size.X + 0.2, 2, size.Z + 0.2), Position = pos + Vector3.new(0, 5, 0), Color = Color3.fromRGB(120, 200, 255), CanCollide = false, Parent = hub })
+		-- 기둥 위 동그란 장식
+		local long = math.max(size.X, size.Z)
+		for t = -long / 2, long / 2, 20 do
+			local offset = if size.X > size.Z then Vector3.new(t, 0, 0) else Vector3.new(0, 0, t)
+			part({ Name = "WallKnob", Shape = Enum.PartType.Ball, Size = Vector3.one * 3, Position = pos + offset + Vector3.new(0, 14, 0), Color = PEN_COLORS[(math.floor(t / 20) % #PEN_COLORS) + 1], CanCollide = false, Parent = hub })
+			part({ Name = "WallPost", Size = Vector3.new(3.2, 13, 3.2), Position = pos + offset + Vector3.new(0, 6.5, 0), Color = Color3.new(1, 1, 1), Parent = hub })
+		end
+		part({ Name = "HubWallTrim", Size = Vector3.new(size.X + 0.6, 1, size.Z + 0.6), Position = pos + Vector3.new(0, 10.5, 0), Color = trim, Parent = hub })
 		part({ Name = "HubWallBlock", Size = Vector3.new(size.X, 50, size.Z), Position = pos + Vector3.new(0, 38, 0), Transparency = 1, Parent = hub })
 	end
 end
@@ -570,7 +705,7 @@ local function buildField()
 	for _, biome in Biomes.List do
 		local length = biome.End - biome.Start
 		local center = (biome.Start + biome.End) / 2
-		local material = BIOME_MATERIALS[biome.Id] or Enum.Material.Grass
+		local material = Enum.Material.SmoothPlastic -- 매끈한 만화풍
 		-- 던지기 길
 		part({ Name = biome.Id, Size = Vector3.new(width + 4, 4, length), Position = Vector3.new(0, -2, center), Color = biome.Ground, Material = material, Parent = field })
 		-- 길 가운데 살짝 밝은 줄
@@ -641,9 +776,17 @@ function MapService.InThrowZone(position: Vector3): boolean
 	return position.Z >= zone.MinZ and position.Z <= zone.MaxZ and math.abs(position.X) <= zone.HalfWidth
 end
 
-function MapService.SetPlotOwnerText(plot, text)
-	plot.NameLabel.Text = text
-	setSignText(plot.Plaque, text)
+-- 우리 위에는 주인 이름만 (빈 우리면 안 보임), 앞 팻말에는 주인 / 빈 우리
+function MapService.SetPlotOwner(plot, player: Player?)
+	if player then
+		plot.NameLabel.Text = player.DisplayName
+		plot.NameLabel.Parent.Enabled = true
+		setSignText(plot.Plaque, player.DisplayName .. "의 우리")
+	else
+		plot.NameLabel.Text = ""
+		plot.NameLabel.Parent.Enabled = false
+		setSignText(plot.Plaque, "빈 우리")
+	end
 end
 
 MapService.SetSignText = setSignText
@@ -689,10 +832,29 @@ function MapService.Init(services)
 	buildHub()
 	buildHubWalls(mapFolder:FindFirstChild("Hub"))
 	buildField()
+	-- 밝고 쨍한 만화풍 조명
 	local Lighting = game:GetService("Lighting")
-	Lighting.ClockTime = 14
-	Lighting.Brightness = 2.5
-	Lighting.OutdoorAmbient = Color3.fromRGB(150, 150, 160)
+	Lighting.ClockTime = 13
+	Lighting.Brightness = 3
+	Lighting.OutdoorAmbient = Color3.fromRGB(170, 170, 180)
+	Lighting.Ambient = Color3.fromRGB(120, 120, 130)
+	Lighting.GlobalShadows = true
+	if not Lighting:FindFirstChild("CartoonColor") then
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.Name = "CartoonColor"
+		cc.Saturation = 0.25
+		cc.Contrast = 0.05
+		cc.Brightness = 0.03
+		cc.Parent = Lighting
+	end
+	if not Lighting:FindFirstChildOfClass("Atmosphere") then
+		local atmosphere = Instance.new("Atmosphere")
+		atmosphere.Density = 0.25
+		atmosphere.Haze = 0.5
+		atmosphere.Color = Color3.fromRGB(200, 225, 255)
+		atmosphere.Decay = Color3.fromRGB(150, 190, 255)
+		atmosphere.Parent = Lighting
+	end
 end
 
 function MapService.Start()
@@ -701,7 +863,7 @@ function MapService.Start()
 			if not plot.Owner then
 				plot.Owner = player
 				plot.Floor:SetAttribute("OwnerUserId", player.UserId)
-				MapService.SetPlotOwnerText(plot, player.DisplayName .. "의 우리")
+				MapService.SetPlotOwner(plot, player)
 				break
 			end
 		end
@@ -718,7 +880,7 @@ function MapService.Start()
 			plot.Owner = nil
 			plot.Floor:SetAttribute("OwnerUserId", nil)
 			plot.AnimalsFolder:ClearAllChildren()
-			MapService.SetPlotOwnerText(plot, "빈 우리")
+			MapService.SetPlotOwner(plot, nil)
 			if S.GymService then
 				S.GymService.RenderPlot(plot)
 			end

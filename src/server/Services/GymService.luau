@@ -71,40 +71,9 @@ local function setTraining(player: Player, on: boolean)
 	end
 	state.Training = on
 	if character then
-		local existing = character:FindFirstChild("TrainingDumbbell")
-		if existing then
-			existing:Destroy()
-		end
-		if on and hrp then
-			-- 머리 위에 아령 (임시 연출)
-			local barCf = hrp.CFrame * CFrame.new(0, 4, 0)
-			local bar = Instance.new("Part")
-			bar.Name = "TrainingDumbbell"
-			bar.Size = Vector3.new(4, 0.4, 0.4)
-			bar.Color = Color3.fromRGB(70, 70, 70)
-			bar.CanCollide = false
-			bar.Massless = true
-			bar.CFrame = barCf
-			for _, side in { -1, 1 } do
-				local w = Instance.new("Part")
-				w.Shape = Enum.PartType.Ball
-				w.Size = Vector3.new(1.2, 1.2, 1.2)
-				w.Color = Color3.fromRGB(30, 30, 30)
-				w.CanCollide = false
-				w.Massless = true
-				w.CFrame = barCf * CFrame.new(side * 2, 0, 0)
-				w.Parent = bar
-				local weld = Instance.new("WeldConstraint")
-				weld.Part0 = bar
-				weld.Part1 = w
-				weld.Parent = w
-			end
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = hrp
-			weld.Part1 = bar
-			weld.Parent = bar
-			bar.Parent = character
-		end
+		-- 클라이언트들이 이 값을 보고 운동 동작을 보여준다 (1 아령, 2 벤치프레스, 3 러닝머신, 4 샌드백)
+		local data = S.DataService.Get(player)
+		character:SetAttribute("TrainKind", if on and data then ((data.GymLevel - 1) % 4) + 1 else nil)
 	end
 	S.PlayerState.UpdateWalkSpeed(player)
 	S.DataService.Dirty(player)
@@ -154,6 +123,9 @@ local function upgrade(player: Player)
 	data.GymLevel += 1
 	S.DataService.Notify(player, string.format("💪 %d단계 %s 으로 업그레이드! (경험치 +%s/초)", data.GymLevel, nextLevel.Name, Format.Number(nextLevel.Gain)), "success")
 	GymService.Render(player)
+	if S.PlayerState.Get(player).Training and player.Character then
+		player.Character:SetAttribute("TrainKind", ((data.GymLevel - 1) % 4) + 1)
+	end
 	S.DataService.Dirty(player)
 end
 

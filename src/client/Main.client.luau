@@ -16,6 +16,7 @@ local Foods = require(Shared.Foods)
 local Rarities = require(Shared.Rarities)
 local AnimalModel = require(Shared.AnimalModel)
 local Kit = require(script.Parent:WaitForChild("UIKit"))
+require(script.Parent:WaitForChild("WorkoutAnimator")).Start()
 local T = Kit.Theme
 
 local player = Players.LocalPlayer
