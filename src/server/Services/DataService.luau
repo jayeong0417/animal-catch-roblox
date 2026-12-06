@@ -34,7 +34,7 @@ local function template()
 		GymLevel = 1,
 		PenUpgrades = 0, -- 돈으로 늘린 우리 칸
 		RobuxSlots = 0, -- 로벅스로 늘린 우리 칸
-		Foods = {}, -- [foodId] = 개수
+		Foods = {}, -- [foodId] = true (산 먹이, 무한 사용)
 		EquippedFood = Foods.Default,
 		Animals = {}, -- [uid] = animalId  (가방 + 우리 전부)
 		Pen = {}, -- 우리에 들어간 uid 목록
@@ -54,6 +54,10 @@ local function reconcile(data)
 		if data[key] == nil then
 			data[key] = value
 		end
+	end
+	-- 예전 데이터(먹이 개수)를 '보유' 로 바꾸기
+	for id, value in data.Foods do
+		data.Foods[id] = if value == true or (typeof(value) == "number" and value > 0) then true else nil
 	end
 	return data
 end

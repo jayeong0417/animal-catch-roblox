@@ -8,7 +8,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Biomes = require(Shared.Biomes)
-local Remotes = require(Shared.Remotes)
 
 local MapService = {}
 local S
@@ -112,7 +111,6 @@ local function buildHub()
 	-- 던지기 선과 구역 표시
 	part({ Name = "ThrowLine", Size = Vector3.new(144, 0.3, 2), Position = Vector3.new(0, 0.15, -1), Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon, CanCollide = false, Parent = hub })
 	part({ Name = "ThrowZone", Size = Vector3.new(144, 0.2, 30), Position = Vector3.new(0, 0.1, -16), Color = Color3.fromRGB(255, 245, 200), Transparency = 0.5, CanCollide = false, Parent = hub })
-	sign(hub, "🥕 여기서 먹이를 던져요!", CFrame.new(0, 32, -2), 40, Color3.fromRGB(230, 120, 40))
 
 	-- 체육관
 	local gym = Instance.new("Model")
@@ -202,55 +200,285 @@ local function buildHub()
 	end
 end
 
+-------------------------------------------------------------------------------
+-- 들판 꾸미기용 소품 (전부 파트로 만든 임시 모델, 충돌 없음)
+-------------------------------------------------------------------------------
+local function deco(parent, props)
+	props.CanCollide = false
+	props.CanQuery = false
+	props.Parent = parent
+	return part(props)
+end
+
+local function ball(parent, pos, size, color, material)
+	return deco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.one * size, Position = pos, Color = color, Material = material or Enum.Material.SmoothPlastic })
+end
+
+local function cylinder(parent, pos, height, diameter, color, material)
+	local c = deco(parent, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, diameter, diameter), Color = color, Material = material or Enum.Material.SmoothPlastic })
+	c.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+	return c
+end
+
+local Props = {}
+
+function Props.tree(parent, pos, scale, leafColor)
+	cylinder(parent, pos + Vector3.new(0, 4 * scale, 0), 8 * scale, 1.6 * scale, Color3.fromRGB(110, 75, 45), Enum.Material.Wood)
+	ball(parent, pos + Vector3.new(0, 9 * scale, 0), 7 * scale, leafColor, Enum.Material.Grass)
+	ball(parent, pos + Vector3.new(1.8 * scale, 7.5 * scale, 0.8 * scale), 4.5 * scale, leafColor:Lerp(Color3.new(1, 1, 1), 0.1), Enum.Material.Grass)
+end
+
+function Props.pine(parent, pos, scale, snowy)
+	cylinder(parent, pos + Vector3.new(0, 2 * scale, 0), 4 * scale, 1.4 * scale, Color3.fromRGB(100, 70, 45), Enum.Material.Wood)
+	for i = 0, 2 do
+		local w = (6 - i * 1.6) * scale
+		local layer = deco(parent, { Size = Vector3.new(w, 2.6 * scale, w), Position = pos + Vector3.new(0, (4.5 + i * 2.4) * scale, 0), Color = if snowy then Color3.fromRGB(235, 245, 255) else Color3.fromRGB(35, 110, 55), Material = if snowy then Enum.Material.Snow else Enum.Material.Grass })
+		layer.CFrame = layer.CFrame * CFrame.Angles(0, math.rad(45 * i), 0)
+	end
+end
+
+function Props.bush(parent, pos, scale, color)
+	ball(parent, pos + Vector3.new(0, 1.2 * scale, 0), 3 * scale, color, Enum.Material.Grass)
+	ball(parent, pos + Vector3.new(1.4 * scale, 1 * scale, 0.5), 2.2 * scale, color, Enum.Material.Grass)
+end
+
+function Props.flowers(parent, pos, rng)
+	local colors = { Color3.fromRGB(255, 90, 120), Color3.fromRGB(255, 230, 80), Color3.fromRGB(180, 120, 255), Color3.fromRGB(255, 255, 255) }
+	for _ = 1, 5 do
+		local offset = Vector3.new(rng:NextNumber(-3, 3), 0.5, rng:NextNumber(-3, 3))
+		ball(parent, pos + offset, 0.8, colors[rng:NextInteger(1, #colors)])
+	end
+end
+
+function Props.rock(parent, pos, scale, color)
+	local r = deco(parent, { Size = Vector3.new(4, 2.6, 3.4) * scale, Position = pos + Vector3.new(0, 1.2 * scale, 0), Color = color, Material = Enum.Material.Slate })
+	r.CFrame = r.CFrame * CFrame.Angles(math.rad(10), math.rad(30), math.rad(-8))
+end
+
+function Props.cactus(parent, pos, scale)
+	local green = Color3.fromRGB(70, 150, 70)
+	cylinder(parent, pos + Vector3.new(0, 4 * scale, 0), 8 * scale, 1.8 * scale, green)
+	cylinder(parent, pos + Vector3.new(1.6 * scale, 4.5 * scale, 0), 3 * scale, 1.1 * scale, green)
+	cylinder(parent, pos + Vector3.new(-1.6 * scale, 5.5 * scale, 0), 2.6 * scale, 1.1 * scale, green)
+	deco(parent, { Size = Vector3.new(1.6, 0.8, 0.8) * scale, Position = pos + Vector3.new(1.1 * scale, 3.2 * scale, 0), Color = green })
+	deco(parent, { Size = Vector3.new(1.6, 0.8, 0.8) * scale, Position = pos + Vector3.new(-1.1 * scale, 4.4 * scale, 0), Color = green })
+end
+
+function Props.palm(parent, pos, scale)
+	for i = 0, 4 do
+		cylinder(parent, pos + Vector3.new(i * 0.35 * scale, (1 + i * 2) * scale, 0), 2.2 * scale, 1.3 * scale, Color3.fromRGB(150, 110, 60), Enum.Material.Wood)
+	end
+	local top = pos + Vector3.new(1.75 * scale, 10.5 * scale, 0)
+	for i = 0, 4 do
+		local leaf = deco(parent, { Size = Vector3.new(1.6 * scale, 0.3, 6 * scale), Color = Color3.fromRGB(40, 160, 60), Material = Enum.Material.Grass })
+		leaf.CFrame = CFrame.new(top) * CFrame.Angles(0, math.rad(i * 72), 0) * CFrame.Angles(math.rad(-20), 0, 0) * CFrame.new(0, 0, -2.6 * scale)
+	end
+	ball(parent, top + Vector3.new(0, -0.6, 0), 1.2 * scale, Color3.fromRGB(120, 80, 40))
+end
+
+function Props.lavaPool(parent, pos, scale)
+	local p = deco(parent, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 10 * scale, 10 * scale), Color = Color3.fromRGB(255, 100, 20), Material = Enum.Material.Neon })
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 120, 40)
+	light.Range = 14
+	light.Parent = p
+end
+
+function Props.spire(parent, pos, scale)
+	local dark = Color3.fromRGB(45, 30, 30)
+	deco(parent, { Size = Vector3.new(4, 10, 4) * scale, Position = pos + Vector3.new(0, 5 * scale, 0), Color = dark, Material = Enum.Material.Basalt })
+	deco(parent, { Size = Vector3.new(2.4, 5, 2.4) * scale, Position = pos + Vector3.new(0, 12 * scale, 0), Color = dark, Material = Enum.Material.Basalt })
+	deco(parent, { Size = Vector3.new(4.2, 0.5, 4.2) * scale, Position = pos + Vector3.new(0, 9 * scale, 0), Color = Color3.fromRGB(255, 110, 30), Material = Enum.Material.Neon })
+end
+
+function Props.iceCrystal(parent, pos, scale)
+	for i = 0, 2 do
+		local c = deco(parent, { Size = Vector3.new(1.5, 6 - i, 1.5) * scale, Color = Color3.fromRGB(160, 220, 255), Material = Enum.Material.Glass, Transparency = 0.3 })
+		c.CFrame = CFrame.new(pos + Vector3.new((i - 1) * 1.2 * scale, (3 - i * 0.5) * scale, 0)) * CFrame.Angles(0, 0, math.rad((i - 1) * 20))
+	end
+end
+
+function Props.cloud(parent, pos, scale)
+	for i = -1, 1 do
+		ball(parent, pos + Vector3.new(i * 3 * scale, (if i == 0 then 1 else 0) * scale, 0), (if i == 0 then 6 else 4.5) * scale, Color3.new(1, 1, 1))
+	end
+end
+
+function Props.rainbow(parent, pos)
+	local colors = { Color3.fromRGB(255, 80, 80), Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 240, 80), Color3.fromRGB(90, 220, 90), Color3.fromRGB(80, 160, 255), Color3.fromRGB(160, 90, 255) }
+	for i, color in colors do
+		local radius = 22 - i * 1.4
+		for step = 0, 12 do
+			local angle = math.rad(step * 15)
+			deco(parent, { Size = Vector3.new(1.5, 1.4, 3.4), CFrame = CFrame.new(pos + Vector3.new(math.cos(angle) * radius, math.sin(angle) * radius, 0)) * CFrame.Angles(0, 0, angle), Color = color, Material = Enum.Material.Neon })
+		end
+	end
+end
+
+-- 바이옴별로 어떤 소품을 놓을지
+local BIOME_PROPS = {
+	Meadow = function(f, pos, rng)
+		local r = rng:NextNumber()
+		if r < 0.35 then
+			Props.tree(f, pos, rng:NextNumber(0.9, 1.3), Color3.fromRGB(90, 190, 70))
+		elseif r < 0.65 then
+			Props.flowers(f, pos, rng)
+		else
+			Props.bush(f, pos, rng:NextNumber(1, 1.5), Color3.fromRGB(80, 170, 60))
+		end
+	end,
+	Forest = function(f, pos, rng)
+		if rng:NextNumber() < 0.7 then
+			Props.pine(f, pos, rng:NextNumber(1.2, 2), false)
+		else
+			Props.tree(f, pos, rng:NextNumber(1.1, 1.6), Color3.fromRGB(40, 120, 50))
+		end
+	end,
+	Desert = function(f, pos, rng)
+		if rng:NextNumber() < 0.6 then
+			Props.cactus(f, pos, rng:NextNumber(0.9, 1.4))
+		else
+			Props.rock(f, pos, rng:NextNumber(1, 2.2), Color3.fromRGB(200, 150, 90))
+		end
+	end,
+	Snow = function(f, pos, rng)
+		local r = rng:NextNumber()
+		if r < 0.55 then
+			Props.pine(f, pos, rng:NextNumber(1.1, 1.8), true)
+		elseif r < 0.8 then
+			Props.iceCrystal(f, pos, rng:NextNumber(1, 1.8))
+		else
+			ball(f, pos + Vector3.new(0, 1.5, 0), 3, Color3.new(1, 1, 1), Enum.Material.Snow)
+		end
+	end,
+	Jungle = function(f, pos, rng)
+		if rng:NextNumber() < 0.6 then
+			Props.palm(f, pos, rng:NextNumber(1, 1.5))
+		else
+			Props.bush(f, pos, rng:NextNumber(1.6, 2.4), Color3.fromRGB(30, 140, 50))
+		end
+	end,
+	Volcano = function(f, pos, rng)
+		local r = rng:NextNumber()
+		if r < 0.4 then
+			Props.lavaPool(f, pos, rng:NextNumber(0.7, 1.3))
+		elseif r < 0.75 then
+			Props.spire(f, pos, rng:NextNumber(0.8, 1.4))
+		else
+			Props.rock(f, pos, rng:NextNumber(1.2, 2.2), Color3.fromRGB(60, 40, 35))
+		end
+	end,
+	Sky = function(f, pos, rng)
+		if rng:NextNumber() < 0.7 then
+			Props.cloud(f, pos + Vector3.new(0, rng:NextNumber(1, 14), 0), rng:NextNumber(0.8, 1.6))
+		else
+			Props.iceCrystal(f, pos, rng:NextNumber(1, 1.6))
+		end
+	end,
+}
+
+local BIOME_MATERIALS = {
+	Meadow = Enum.Material.Grass,
+	Forest = Enum.Material.LeafyGrass,
+	Desert = Enum.Material.Sand,
+	Snow = Enum.Material.Snow,
+	Jungle = Enum.Material.Grass,
+	Volcano = Enum.Material.Basalt,
+	Sky = Enum.Material.SmoothPlastic,
+}
+
+local function groundText(parent, text, position, width)
+	local p = deco(parent, { Name = "DistanceText", Size = Vector3.new(width, 0.2, width * 0.35), Position = position, Transparency = 1 })
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.CanvasSize = Vector2.new(400, 140)
+	gui.Parent = p
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextTransparency = 0.15
+	label.TextStrokeTransparency = 0.4
+	label.Rotation = 180 -- 던지기 선 쪽에서 바르게 보이도록
+	label.Text = text
+	label.Parent = gui
+end
+
 local function buildField()
 	local field = Instance.new("Folder")
 	field.Name = "Field"
 	field.Parent = mapFolder
-	local width = MapService.FieldHalfWidth * 2
+	local half = MapService.FieldHalfWidth
+	local width = half * 2
+	local outer = 70 -- 길 바깥 풍경 폭
 	local rng = Random.new(7)
 
 	for _, biome in Biomes.List do
 		local length = biome.End - biome.Start
 		local center = (biome.Start + biome.End) / 2
-		part({
-			Name = biome.Id,
-			Size = Vector3.new(width + 4, 4, length),
-			Position = Vector3.new(0, -2, center),
-			Color = biome.Ground,
-			Material = if biome.Id == "Snow" then Enum.Material.Snow elseif biome.Id == "Desert" then Enum.Material.Sand elseif biome.Id == "Volcano" then Enum.Material.Basalt else Enum.Material.Grass,
-			Parent = field,
-		})
-		-- 바이옴 표지판 (아치)
-		local archColor = biome.Ground:Lerp(Color3.new(0, 0, 0), 0.35)
-		part({ Name = "ArchL", Size = Vector3.new(2, 16, 2), Position = Vector3.new(-MapService.FieldHalfWidth + 2, 8, biome.Start + 1), Color = archColor, CanCollide = false, Parent = field })
-		part({ Name = "ArchR", Size = Vector3.new(2, 16, 2), Position = Vector3.new(MapService.FieldHalfWidth - 2, 8, biome.Start + 1), Color = archColor, CanCollide = false, Parent = field })
-		sign(field, string.format("%s  (%dm~)", biome.Name, biome.Start), CFrame.new(0, 18, biome.Start + 1), 46, archColor)
+		local material = BIOME_MATERIALS[biome.Id] or Enum.Material.Grass
+		-- 던지기 길
+		part({ Name = biome.Id, Size = Vector3.new(width + 4, 4, length), Position = Vector3.new(0, -2, center), Color = biome.Ground, Material = material, Parent = field })
+		-- 길 가운데 살짝 밝은 줄
+		deco(field, { Name = "Lane", Size = Vector3.new(24, 0.1, length), Position = Vector3.new(0, 0.05, center), Color = biome.Ground:Lerp(Color3.new(1, 1, 1), 0.18), Material = material })
+		-- 길 바깥 풍경 땅 (조금 높게)
+		for _, side in { -1, 1 } do
+			part({ Name = "Outer", Size = Vector3.new(outer, 6, length), Position = Vector3.new(side * (half + 2 + outer / 2), -1, center), Color = biome.Ground:Lerp(Color3.new(0, 0, 0), 0.12), Material = material, Parent = field })
+		end
+		if biome.Id == "Sky" then
+			for _ = 1, 10 do
+				local side = if rng:NextNumber() < 0.5 then -1 else 1
+				Props.cloud(field, Vector3.new(side * rng:NextNumber(half + 15, half + 60), rng:NextNumber(12, 30), rng:NextNumber(biome.Start, biome.End)), rng:NextNumber(1.5, 3))
+			end
+			Props.rainbow(field, Vector3.new(0, 0, biome.End - 30))
+		end
 
-		-- 장식 (나무/바위 느낌의 블록)
-		for _ = 1, 14 do
+		-- 바이옴 입구 아치
+		local accent = biome.Ground:Lerp(Color3.new(0, 0, 0), 0.4)
+		for _, side in { -1, 1 } do
+			deco(field, { Name = "GatePillar", Size = Vector3.new(4, 26, 4), Position = Vector3.new(side * (half - 3), 13, biome.Start + 2), Color = accent, Material = Enum.Material.Wood })
+			ball(field, Vector3.new(side * (half - 3), 27, biome.Start + 2), 5, biome.Ground:Lerp(Color3.new(1, 1, 1), 0.3), Enum.Material.Neon)
+		end
+		deco(field, { Name = "GateBeam", Size = Vector3.new(width - 2, 3, 3), Position = Vector3.new(0, 24, biome.Start + 2), Color = accent, Material = Enum.Material.Wood })
+		local gateText = if biome.Start == 0 then "🥕 먹이를 던져요! · 초원" else string.format("%s  %dm", biome.Name, biome.Start)
+		local gateSign = sign(field, gateText, CFrame.new(0, 30, biome.Start + 2), 44, accent)
+		gateSign.CanCollide = false
+
+		-- 길 양옆 소품 (길 안쪽 가장자리 조금 + 바깥 풍경 많이)
+		local placeProp = BIOME_PROPS[biome.Id]
+		local count = math.floor(length / 9)
+		for _ = 1, count do
 			local side = if rng:NextNumber() < 0.5 then -1 else 1
-			local size = rng:NextNumber(3, 7)
-			part({
-				Name = "Deco",
-				Size = Vector3.new(size, size * rng:NextNumber(1, 2.2), size),
-				Position = Vector3.new(side * rng:NextNumber(45, 66), size, rng:NextNumber(biome.Start + 6, biome.End - 6)),
-				Color = biome.Ground:Lerp(Color3.new(0, 0, 0), rng:NextNumber(0.2, 0.5)),
-				CanCollide = false,
-				Parent = field,
-			})
+			local x = side * rng:NextNumber(half + 8, half + outer - 6)
+			placeProp(field, Vector3.new(x, 2, rng:NextNumber(biome.Start + 4, biome.End - 4)), rng)
+		end
+		for _ = 1, math.floor(length / 40) do
+			local side = if rng:NextNumber() < 0.5 then -1 else 1
+			placeProp(field, Vector3.new(side * rng:NextNumber(half - 14, half - 6), 0, rng:NextNumber(biome.Start + 8, biome.End - 8)), rng)
 		end
 	end
 
-	-- 옆 벽과 끝 벽 (반투명)
+	-- 길 양옆 울타리 (알록달록 기둥 + 난간)
 	local total = Biomes.MaxDistance
+	local postColors = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 210, 70), Color3.fromRGB(80, 170, 255) }
 	for _, side in { -1, 1 } do
-		part({ Name = "Wall", Size = Vector3.new(2, 30, total + 4), Position = Vector3.new(side * (MapService.FieldHalfWidth + 3), 15, total / 2), Transparency = 0.85, Color = Color3.fromRGB(180, 220, 255), Parent = field })
+		part({ Name = "Wall", Size = Vector3.new(2, 40, total + 4), Position = Vector3.new(side * (half + 1), 20, total / 2), Transparency = 1, Parent = field })
+		deco(field, { Name = "Rail", Size = Vector3.new(0.8, 0.8, total), Position = Vector3.new(side * (half + 1), 3, total / 2), Color = Color3.new(1, 1, 1) })
+		for i = 0, math.floor(total / 20) do
+			deco(field, { Name = "Post", Size = Vector3.new(1.4, 4, 1.4), Position = Vector3.new(side * (half + 1), 2, i * 20), Color = postColors[(i % #postColors) + 1] })
+		end
 	end
-	part({ Name = "EndWall", Size = Vector3.new(MapService.FieldHalfWidth * 2 + 8, 30, 2), Position = Vector3.new(0, 15, total + 2), Transparency = 0.85, Color = Color3.fromRGB(180, 220, 255), Parent = field })
+	part({ Name = "EndWall", Size = Vector3.new(width + 8, 40, 2), Position = Vector3.new(0, 20, total + 2), Transparency = 0.8, Color = Color3.fromRGB(200, 230, 255), Parent = field })
 
-	-- 100m 마다 거리 표시
-	for d = 100, total - 1, 100 do
-		part({ Name = "Marker", Size = Vector3.new(width, 0.2, 0.6), Position = Vector3.new(0, 0.1, d), Color = Color3.new(1, 1, 1), Transparency = 0.5, CanCollide = false, Parent = field })
+	-- 50m 마다 거리 줄, 100m 마다 큰 숫자
+	for d = 50, total - 1, 50 do
+		deco(field, { Name = "Marker", Size = Vector3.new(width, 0.12, if d % 100 == 0 then 1.2 else 0.5), Position = Vector3.new(0, 0.08, d), Color = Color3.new(1, 1, 1), Transparency = if d % 100 == 0 then 0.2 else 0.55, Material = Enum.Material.Neon })
+		if d % 100 == 0 then
+			groundText(field, d .. "m", Vector3.new(0, 0.12, d + 6), 22)
+		end
 	end
 end
 
@@ -295,6 +523,10 @@ function MapService.Init(services)
 	end
 	buildHub()
 	buildField()
+	local Lighting = game:GetService("Lighting")
+	Lighting.ClockTime = 14
+	Lighting.Brightness = 2.5
+	Lighting.OutdoorAmbient = Color3.fromRGB(150, 150, 160)
 end
 
 function MapService.Start()
@@ -318,24 +550,6 @@ function MapService.Start()
 			plot.Floor:SetAttribute("OwnerUserId", nil)
 			plot.AnimalsFolder:ClearAllChildren()
 			setSignText(plot.Sign, "빈 우리")
-		end
-	end)
-
-	Remotes.Get("Teleport").OnServerEvent:Connect(function(player, where)
-		if not S.PlayerState.Cooldown(player, "Teleport", 1.5) then
-			return
-		end
-		if S.PlayerState.Get(player).Training then
-			S.DataService.Notify(player, "운동을 먼저 멈춰주세요!", "error")
-			return
-		end
-		if where == "Home" then
-			local plot = MapService.GetPlot(player)
-			if plot then
-				MapService.TeleportTo(player, plot.Front)
-			end
-		elseif typeof(where) == "string" and MapService.Points[where] then
-			MapService.TeleportTo(player, MapService.Points[where])
 		end
 	end)
 end

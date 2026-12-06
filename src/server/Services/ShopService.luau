@@ -26,26 +26,22 @@ function ShopService.Init(services)
 end
 
 function ShopService.Start()
-	Remotes.Get("BuyFood").OnServerEvent:Connect(function(player, foodId, amount)
+	Remotes.Get("BuyFood").OnServerEvent:Connect(function(player, foodId)
 		local data = S.DataService.Get(player)
 		local food = typeof(foodId) == "string" and Foods.Get(foodId)
 		if not data or not food or not S.PlayerState.Cooldown(player, "Shop", 0.15) then
 			return
 		end
-		if food.Price == 0 then
-			S.DataService.Notify(player, food.Name .. "은(는) 무료라서 안 사도 돼요!", "info")
+		if Foods.Owns(data, food.Id) then
+			S.DataService.Notify(player, "이미 가지고 있어요! 무한으로 쓸 수 있어요.", "info")
 			return
 		end
-		amount = if amount == 10 then 10 else 1
-		if not spend(player, data, food.Price * amount) then
+		if not spend(player, data, food.Price) then
 			return
 		end
-		data.Foods[food.Id] = (data.Foods[food.Id] or 0) + amount
-		-- 처음 산 먹이는 바로 장착
-		if (Foods.Get(data.EquippedFood) or Foods.Get(Foods.Default)).Index < food.Index then
-			data.EquippedFood = food.Id
-		end
-		S.DataService.Notify(player, food.Name .. " " .. amount .. "개 구매!", "success")
+		data.Foods[food.Id] = true
+		data.EquippedFood = food.Id -- 산 먹이는 바로 장착
+		S.DataService.Notify(player, food.Name .. " 구매! 이제 무한으로 던질 수 있어요!", "success")
 		S.DataService.Dirty(player)
 	end)
 
@@ -55,7 +51,7 @@ function ShopService.Start()
 		if not data or not food then
 			return
 		end
-		if food.Price > 0 and (data.Foods[food.Id] or 0) <= 0 then
+		if not Foods.Owns(data, food.Id) then
 			S.DataService.Notify(player, "먼저 상점에서 사야 해요!", "error")
 			return
 		end

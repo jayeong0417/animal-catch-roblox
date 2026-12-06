@@ -29,7 +29,6 @@ local EVENTS = {
 	"PvpInvite", -- S->C 대결 신청 받음
 	"PvpRespond", -- C->S 대결 수락/거절
 	"BuyProduct", -- C->S 로벅스 상품 구매
-	"Teleport", -- C->S 순간이동
 }
 
 local Remotes = {}

@@ -21,6 +21,8 @@ ThrowService.FleeRadius = 45 -- 플레이어가 이 거리 안에 오면 도망
 ThrowService.RunSeconds = 3.5 -- 이만큼 달리면
 ThrowService.RestSeconds = 1.1 -- 이만큼 쉰다 (지쳐서)
 ThrowService.AnnounceRarity = 6 -- 이 등급 이상이 나오면 모두에게 알림
+ThrowService.ReturnDelay = 2.5 -- 추격이 끝나고 던지기 선으로 돌아가기까지 (초)
+ThrowService.LineZ = 1 -- 하얀 선. 먹이를 던진 뒤에만 넘을 수 있다
 
 local rng = Random.new()
 local wildFolder
@@ -45,9 +47,26 @@ local function despawn(wild)
 	end
 end
 
+-- 추격이 끝나면 잠시 뒤 던지기 선으로 돌려보낸다 (긴 길을 걸어오지 않게)
+local function returnToLine(player: Player)
+	task.delay(ThrowService.ReturnDelay, function()
+		if not player.Parent or S.PlayerState.Get(player).Active then
+			return
+		end
+		local character = player.Character
+		local hrp = character and character:FindFirstChild("HumanoidRootPart")
+		if hrp and hrp.Position.Z > 1 then
+			S.MapService.TeleportTo(player, S.MapService.Points.ThrowLine)
+		end
+	end)
+end
+
 local function endChase(wild, result: string, catcher: Player?)
 	despawn(wild)
 	local owner = wild.Owner
+	if owner and owner.Parent then
+		returnToLine(owner)
+	end
 	if owner and owner.Parent then
 		Remotes.Get("ChaseEnd"):FireClient(owner, {
 			Result = result,
@@ -129,17 +148,9 @@ local function onThrow(player: Player, power)
 	end
 
 	local food = Foods.Get(data.EquippedFood) or Foods.Get(Foods.Default)
-	if food.Price > 0 then
-		if (data.Foods[food.Id] or 0) <= 0 then
-			data.EquippedFood = Foods.Default
-			food = Foods.Get(Foods.Default)
-			S.DataService.Notify(player, "먹이를 다 써서 당근으로 바꿨어요!", "info")
-		else
-			data.Foods[food.Id] -= 1
-			if data.Foods[food.Id] <= 0 then
-				data.Foods[food.Id] = nil
-			end
-		end
+	if not Foods.Owns(data, food.Id) then
+		data.EquippedFood = Foods.Default
+		food = Foods.Get(Foods.Default)
 	end
 
 	power = math.clamp(power, 0.05, 1)
@@ -296,11 +307,27 @@ local function step(dt: number)
 	end
 end
 
+-- 하얀 선은 먹이를 던진 뒤에만 넘을 수 있다 (클라이언트 벽 + 서버 확인)
+local function checkLine(player, hrp)
+	local state = S.PlayerState.Get(player)
+	local z = hrp.Position.Z
+	local crossed = z > ThrowService.LineZ and (state.LastZ or -100) <= ThrowService.LineZ
+	if crossed and not state.Active then
+		S.MapService.TeleportTo(player, S.MapService.Points.ThrowLine)
+		S.DataService.Notify(player, "먹이를 던진 다음에 하얀 선을 넘을 수 있어요!", "error")
+		z = S.MapService.Points.ThrowLine.Z
+	end
+	state.LastZ = z
+end
+
 -- 남의 동물 근처에 있으면 느려지게
 local function updateSlow()
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local hrp = character and character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			checkLine(player, hrp)
+		end
 		local slowed = false
 		if hrp then
 			for _, wild in wilds do
@@ -340,7 +367,7 @@ function ThrowService.Start()
 	end)
 	RunService.Heartbeat:Connect(step)
 	while true do
-		task.wait(0.25)
+		task.wait(0.1)
 		updateSlow()
 	end
 end

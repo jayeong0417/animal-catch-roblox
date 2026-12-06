@@ -126,20 +126,6 @@ local trainButton = sideButton(leftCol, "💪 운동하기", T.Orange, 3, functi
 	Remotes.Get("ToggleTrain"):FireServer()
 end)
 
--- 이동 메뉴
-local teleportMenu = Kit.new("Frame", { Position = UDim2.new(1, 8, 0, 0), Size = UDim2.fromOffset(150, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Visible = false, Parent = leftCol })
-Kit.list(teleportMenu, 6)
-local teleportButton = sideButton(leftCol, "🚀 이동", T.Purple, 4, function()
-	teleportMenu.Visible = not teleportMenu.Visible
-end)
-teleportMenu.Parent = teleportButton
-teleportMenu.Position = UDim2.new(1, 10, 0, 0)
-for i, entry in { { "🏠 내 우리", "Home" }, { "🥕 던지기 선", "ThrowLine" }, { "💪 체육관", "Gym" }, { "🛒 상점", "Shop" }, { "⚔️ 경기장", "Arena" } } do
-	Kit.button(teleportMenu, entry[1], T.Purple, function()
-		Remotes.Get("Teleport"):FireServer(entry[2])
-		teleportMenu.Visible = false
-	end, { Size = UDim2.fromOffset(150, 44), LayoutOrder = i })
-end
 
 -------------------------------------------------------------------------------
 -- 오른쪽 버튼 (펫, 대결)
@@ -207,7 +193,7 @@ local function startHold()
 		return
 	end
 	if not inThrowZone() then
-		Kit.toast("하얀 던지기 선 앞에서만 던질 수 있어요! (🚀 이동 → 던지기 선)", "error")
+		Kit.toast("하얀 던지기 선 앞에서만 던질 수 있어요!", "error")
 		return
 	end
 	holding = true
@@ -221,7 +207,7 @@ local function releaseHold()
 	holding = false
 	pendingThrow = true
 	Remotes.Get("Throw"):FireServer(power)
-	task.delay(4, function()
+	task.delay(6, function()
 		pendingThrow = false
 	end)
 end
@@ -339,35 +325,135 @@ end)
 -------------------------------------------------------------------------------
 -- 먹이 날아가는 연출 (모든 플레이어에게 보임)
 -------------------------------------------------------------------------------
+-- 팔 휘두르기 (R6 / R15 모두). 모든 클라이언트에서 각자 보여준다
+local function playThrowMotion(character)
+	if not character then
+		return
+	end
+	local shoulder
+	local axis
+	local r15 = character:FindFirstChild("RightUpperArm")
+	if r15 then
+		shoulder = r15:FindFirstChild("RightShoulder")
+		axis = function(angle)
+			return CFrame.Angles(angle, 0, 0)
+		end
+	else
+		local torso = character:FindFirstChild("Torso")
+		shoulder = torso and torso:FindFirstChild("Right Shoulder")
+		axis = function(angle)
+			return CFrame.Angles(0, 0, angle)
+		end
+	end
+	if not shoulder or shoulder:GetAttribute("Throwing") then
+		return
+	end
+	shoulder:SetAttribute("Throwing", true)
+	local original = shoulder.C0
+	local windup = TweenService:Create(shoulder, TweenInfo.new(0.15, Enum.EasingStyle.Quad), { C0 = original * axis(math.rad(160)) })
+	windup:Play()
+	windup.Completed:Wait()
+	local swing = TweenService:Create(shoulder, TweenInfo.new(0.12, Enum.EasingStyle.Back), { C0 = original * axis(math.rad(-40)) })
+	swing:Play()
+	swing.Completed:Wait()
+	local back = TweenService:Create(shoulder, TweenInfo.new(0.25), { C0 = original })
+	back:Play()
+	back.Completed:Wait()
+	shoulder:SetAttribute("Throwing", nil)
+end
+
+-- 먹이 날아가는 연출 (모든 플레이어에게 보임) + 던진 사람은 카메라가 먹이를 따라감
+local camera = workspace.CurrentCamera
+local followingFood = false
+
 Remotes.Get("ThrowFx").OnClientEvent:Connect(function(info)
+	local isMine = info.Thrower == player
+	local thrower = info.Thrower
+	task.spawn(playThrowMotion, thrower and thrower.Character)
+	task.wait(0.22) -- 팔을 휘두른 뒤에 먹이가 손을 떠난다
+
 	local food = AnimalModel.BuildFood(info.FoodId)
 	food.CFrame = CFrame.new(info.Start)
 	food.Parent = workspace
+	local trail
+	do
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(0, 0.4, 0)
+		a0.Parent = food
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(0, -0.4, 0)
+		a1.Parent = food
+		trail = Instance.new("Trail")
+		trail.Attachment0 = a0
+		trail.Attachment1 = a1
+		trail.Color = ColorSequence.new(food.Color)
+		trail.Lifetime = 0.5
+		trail.Transparency = NumberSequence.new(0.2, 1)
+		trail.Parent = food
+	end
+
 	local start, finish = info.Start, info.Finish
 	local height = math.max(10, (finish - start).Magnitude * 0.25)
+	local duration = math.max(0.3, info.Duration - 0.22)
 	local t0 = os.clock()
+	if isMine then
+		followingFood = true
+		camera.CameraType = Enum.CameraType.Scriptable
+	end
 	local conn
-	conn = RunService.RenderStepped:Connect(function()
-		local a = math.clamp((os.clock() - t0) / info.Duration, 0, 1)
+	conn = RunService.RenderStepped:Connect(function(dt)
+		local a = math.clamp((os.clock() - t0) / duration, 0, 1)
 		local pos = start:Lerp(finish, a) + Vector3.new(0, 4 * height * a * (1 - a), 0)
 		food.CFrame = CFrame.new(pos) * CFrame.Angles(a * 12, a * 8, 0)
+		if isMine and followingFood then
+			-- 먹이 뒤쪽 위에서 따라가는 카메라
+			local target = CFrame.lookAt(pos + Vector3.new(0, 9, -22), pos)
+			camera.CFrame = camera.CFrame:Lerp(target, math.min(1, dt * 8))
+		end
 		if a >= 1 then
 			conn:Disconnect()
-			task.delay(0.3, function()
+			task.delay(0.4, function()
 				food:Destroy()
 			end)
+			if isMine then
+				-- 떨어진 곳에서 동물이 나오는 걸 잠깐 보여주고 다시 내 캐릭터로
+				task.delay(1.4, function()
+					followingFood = false
+					camera.CameraType = Enum.CameraType.Custom
+				end)
+			end
 		end
 	end)
-	-- 던진 사람이면 카메라가 아닌 화면 표시만
-	if info.Thrower == player then
+	if isMine then
 		Kit.toast("휙! 먹이가 " .. math.floor(finish.Z) .. "m 날아갔어요!", "info")
 	end
 end)
 
 -------------------------------------------------------------------------------
+-- 하얀 선 벽: 먹이를 던지기 전에는 들판으로 못 넘어간다 (내 화면에만 있는 벽)
+-------------------------------------------------------------------------------
+local lineWall = Kit.new("Part", {
+	Name = "LocalLineWall",
+	Anchored = true,
+	CanQuery = false,
+	CanTouch = false,
+	Size = Vector3.new(360, 60, 1),
+	Position = Vector3.new(0, 30, 0.5),
+	Transparency = 1,
+	Parent = workspace,
+})
+
+-------------------------------------------------------------------------------
 -- 매 프레임 업데이트
 -------------------------------------------------------------------------------
 RunService.RenderStepped:Connect(function()
+	do
+		local character = player.Character
+		local hrp = character and character:FindFirstChild("HumanoidRootPart")
+		local allowed = chase ~= nil or pendingThrow
+		-- 들판에 있을 땐 돌아올 수 있게 벽을 끈다
+		lineWall.CanCollide = not allowed and hrp ~= nil and hrp.Position.Z < 0
+	end
 	if holding then
 		-- 0 -> 1 -> 0 왔다갔다하는 게이지
 		local t = (os.clock() - holdStart) / 0.9
@@ -453,9 +539,8 @@ Remotes.Get("DataUpdate").OnClientEvent:Connect(function(data)
 	lastStrength = data.Strength
 
 	local food = Foods.Get(data.EquippedFood) or Foods.Get(Foods.Default)
-	local count = if food.Price == 0 then "∞" else tostring(data.Foods[food.Id] or 0)
 	local luckText = if c.LuckMult > 1 then string.format(" · 🍀x%.1f", c.LuckMult) else ""
-	gaugeInfo.Text = string.format("먹이: %s (%s개) · 행운 x%.1f%s", food.Name, count, c.Luck, luckText)
+	gaugeInfo.Text = string.format("먹이: %s (무한) · 행운 x%.1f%s", food.Name, c.Luck, luckText)
 	throwButton.Text = string.format("%s 꾹 눌러서 던지기 (F)", if food.Price == 0 then "🥕" else "🍖")
 
 	slowLabel.Visible = c.Slowed
@@ -478,6 +563,9 @@ Remotes.Get("DataUpdate").OnClientEvent:Connect(function(data)
 end)
 
 Remotes.Get("Notify").OnClientEvent:Connect(function(text, kind)
+	if kind == "error" and not chase then
+		pendingThrow = false -- 던지기가 거절됐으면 바로 다시 던질 수 있게
+	end
 	Kit.toast(text, kind)
 end)
 

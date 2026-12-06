@@ -28,25 +28,23 @@ return function(ctx)
 	end
 
 	local function buildFoods(data)
-		Kit.label(content, "비싼 먹이일수록 좋은 등급 동물이 나올 확률이 올라가요!", { TextColor3 = T.Sub, LayoutOrder = 0 })
+		Kit.label(content, "한 번 사면 무한! 비싼 먹이일수록 좋은 동물이 잘 나와요.", { TextColor3 = T.Sub, LayoutOrder = 0 })
 		for i, food in Foods.List do
-			local owned = data.Foods[food.Id] or 0
+			local owned = Foods.Owns(data, food.Id)
 			local tier = Rarities.List[food.Tier]
-			local sub = string.format("행운 x%s · %s", tostring(food.Luck), if food.Price == 0 then "무료 · 무한" else ("가진 개수 " .. owned))
+			local sub = string.format("행운 x%s · %s", tostring(food.Luck), if owned then "보유 중 (무한)" else "한 번 사면 무한")
 			local r = infoRow(i, food.Name .. "  [" .. tier.Name .. "]", sub, food.Color)
 			r:FindFirstChildOfClass("TextLabel").TextColor3 = tier.Color
-			local equipped = data.EquippedFood == food.Id
-			if food.Price > 0 then
-				Kit.button(r, "💰" .. Format.Number(food.Price), T.Green, function()
-					Remotes.Get("BuyFood"):FireServer(food.Id, 1)
-				end, { Size = UDim2.fromOffset(80, 40), Position = UDim2.new(1, -258, 0, 12) })
-				Kit.button(r, "x10", T.Green, function()
-					Remotes.Get("BuyFood"):FireServer(food.Id, 10)
-				end, { Size = UDim2.fromOffset(60, 40), Position = UDim2.new(1, -172, 0, 12) })
+			if owned then
+				local equipped = data.EquippedFood == food.Id
+				Kit.button(r, if equipped then "장착됨" else "장착", if equipped then T.Yellow else T.Blue, function()
+					Remotes.Get("EquipFood"):FireServer(food.Id)
+				end, { Size = UDim2.fromOffset(150, 44), Position = UDim2.new(1, -160, 0, 10) })
+			else
+				Kit.button(r, "💰" .. Format.Number(food.Price), if data.Cash >= food.Price then T.Green else T.Gray, function()
+					Remotes.Get("BuyFood"):FireServer(food.Id)
+				end, { Size = UDim2.fromOffset(150, 44), Position = UDim2.new(1, -160, 0, 10) })
 			end
-			Kit.button(r, if equipped then "장착됨" else "장착", if equipped then T.Yellow else T.Blue, function()
-				Remotes.Get("EquipFood"):FireServer(food.Id)
-			end, { Size = UDim2.fromOffset(100, 40), Position = UDim2.new(1, -106, 0, 12) })
 		end
 	end
 

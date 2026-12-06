@@ -97,7 +97,7 @@ for biomeIndex, biome in Biomes.List do
 			Rarity = rarityIndex,
 			Income = math.max(1, math.floor(biome.IncomeBase * rarity.Income + 0.5)),
 			Power = math.floor(10 * biome.PowerBase * rarity.Power + 0.5),
-			Speed = rarity.Speed + (biomeIndex - 1) * 0.5,
+			Speed = rarity.Speed + (biomeIndex - 1) * 0.8, -- 먼 바이옴일수록 조금 더 빠름
 			Scale = 1 + (rarityIndex - 1) * 0.12 + (biomeIndex - 1) * 0.05,
 		}
 		Biomes.Animals[id] = animal
